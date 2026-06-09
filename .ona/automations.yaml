@@ -1,0 +1,20 @@
+tasks:
+  installDeps:
+    name: Install dependencies
+    description: Install npm dependencies from package-lock.json.
+    command: |
+      npm ci
+    triggeredBy:
+      - postDevcontainerStart
+
+services:
+  devServer:
+    name: Vite Dev Server
+    description: Run the Vite development server with hot module reloading.
+    commands:
+      start: |
+        npm run dev -- --host
+      ready: |
+        curl -sf http://localhost:5173
+    triggeredBy:
+      - postDevcontainerStart
