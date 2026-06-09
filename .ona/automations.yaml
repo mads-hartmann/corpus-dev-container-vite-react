@@ -1,0 +1,30 @@
+tasks:
+  installDeps:
+    name: Install dependencies
+    description: Install npm dependencies for the project.
+    command: |
+      npm install
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  build:
+    name: Build
+    description: Type-check and build the production bundle.
+    command: |
+      npm run build
+    triggeredBy:
+      - manual
+    dependsOn:
+      - installDeps
+
+services:
+  dev:
+    name: Vite Dev Server
+    description: Run the Vite development server with HMR.
+    commands:
+      start: |
+        npm run dev -- --host
+      ready: |
+        curl -sf http://localhost:5173 > /dev/null
