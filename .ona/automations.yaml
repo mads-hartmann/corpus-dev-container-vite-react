@@ -1,0 +1,36 @@
+tasks:
+  installDeps:
+    name: Install dependencies
+    description: Install the project dependencies from the lockfile.
+    command: npm ci
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  build:
+    name: Build
+    description: Type-check and build the Vite application.
+    command: npm run build
+    triggeredBy:
+      - manual
+    dependsOn:
+      - installDeps
+
+services:
+  dev-server:
+    name: Dev Server
+    description: Run the Vite development server with HMR.
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
+    commands:
+      start: |
+        ona environment port open 5173 --dont-wait --admission creator_only --name "Dev Server"
+        ona_url="$(ona environment port get 5173 -f URL 2>/dev/null || true)"
+        ona_host="$(printf '%s' "$ona_url" | sed -E 's#^https?://([^/]+).*#\1#')"
+        if [ -n "$ona_host" ]; then
+          export __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="$ona_host"
+        fi
+        npm run dev -- --host 0.0.0.0
+      ready: curl -fsS http://localhost:5173/
