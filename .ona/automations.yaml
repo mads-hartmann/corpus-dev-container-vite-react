@@ -1,0 +1,32 @@
+tasks:
+  install-dependencies:
+    name: Install dependencies
+    description: Install the locked npm dependencies.
+    command: npm ci
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  build:
+    name: Build
+    description: Type-check and build the production application.
+    command: npm run build
+    triggeredBy:
+      - manual
+    dependsOn:
+      - install-dependencies
+
+services:
+  vite-dev-server:
+    name: Vite dev server
+    description: Run the Vite development server.
+    commands:
+      start: |
+        ona environment port open 5173 --admission creator_only --name "Vite dev server"
+        export __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="$(ona environment port get 5173 -f URL | cut -c 9- | cut -d/ -f1)"
+        npm run dev -- --host 0.0.0.0
+      ready: curl -fsS http://localhost:5173
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
