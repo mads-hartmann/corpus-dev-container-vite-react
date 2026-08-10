@@ -1,0 +1,45 @@
+tasks:
+  install-dependencies:
+    name: Install dependencies
+    command: npm ci
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  build:
+    name: Build
+    command: npm run build
+    dependsOn:
+      - install-dependencies
+    triggeredBy:
+      - manual
+
+services:
+  vite:
+    name: Vite
+    commands:
+      start: |
+        ./node_modules/.bin/vite --host 0.0.0.0 --port 5173 --strictPort &
+        vite_pid=$!
+        trap 'kill "$vite_pid" 2>/dev/null || true' EXIT
+        until curl -sf http://localhost:5173 > /dev/null; do
+          if ! kill -0 "$vite_pid" 2>/dev/null; then
+            wait "$vite_pid"
+            exit $?
+          fi
+          sleep 1
+        done
+        ona environment port open 5173 --dont-wait --admission creator_only --name Vite
+        until port_url="$(ona environment port get 5173 -f URL 2>/dev/null)"; do
+          sleep 1
+        done
+        port_host="$(printf '%s' "$port_url" | cut -c 9-)"
+        kill "$vite_pid"
+        wait "$vite_pid" 2>/dev/null || true
+        trap - EXIT
+        __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="$port_host" exec npm run dev -- --host 0.0.0.0 --port 5173 --strictPort
+      ready: curl -sf http://localhost:5173 > /dev/null
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
